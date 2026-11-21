@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2b">
+  <meta name="description" content="Oceanus-I LoRaWAN GPS demo: PlatformIO firmware, GPS uplinks, packet format, setup notes, and LED downlink commands.">
+  <title>Oceanus-I · LoRaWAN GPS Demo</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Oceanus-I demo home"><span class="brand-mark">O</span><span>FIELD NOTES <b>/ RADIO</b></span></a>
+    <nav aria-label="Main navigation">
+      <a href="#overview">Overview</a>
+      <a href="#payload">Payload</a>
+      <a href="#commands">Downlinks</a>
+      <a href="#setup">Get started</a>
+    </nav>
+    <a class="github-link" href="https://github.com/Cubyte1" target="_blank" rel="noreferrer">GitHub profile <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse"></span> PLATFORMIO PROJECT · EU868 EXAMPLE</p>
+        <h1>Location data,<br><em>over long range.</em></h1>
+        <p class="intro">A practical LoRaWAN GPS demo built around the Würth Elektronik Oceanus-I evaluation board. Read a GPS fix, encode it into a compact uplink, and control the board LEDs with simple downlinks.</p>
+        <div class="hero-actions">
+          <a class="button button-light" href="https://github.com/Cubyte1" target="_blank" rel="noreferrer">Explore GitHub <span>↗</span></a>
+          <a class="text-link" href="#overview">Explore the project <span>↓</span></a>
+        </div>
+        <div class="hero-meta"><span><i>01</i> OTAA join</span><span><i>02</i> GPS collection</span><span><i>03</i> LoRaWAN uplink</span></div>
+      </div>
+      <div class="hero-visual" aria-label="Illustration of a GPS device communicating with a LoRaWAN gateway">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="signal signal-a"></div><div class="signal signal-b"></div>
+        <div class="node node-device"><span class="node-label">FIELD DEVICE</span><div class="board"><div class="board-chip">WE</div><div class="board-trace"></div><div class="board-led led-a"></div><div class="board-led led-b"></div><div class="board-port"></div></div><span class="node-caption">Oceanus-I + GPS</span></div>
+        <div class="node node-gateway"><span class="gateway-icon"><span></span><span></span><span></span></span><span class="node-label">LORAWAN GATEWAY</span><span class="node-caption">Network server</span></div>
+        <div class="geo-tag"><span class="geo-dot"></span> 51.507351° N &nbsp; 0.127758° W</div>
+        <div class="packet-tag"><b>8 BYTES</b><span>latitude + longitude</span></div>
+        <div class="visual-grid"></div>
+      </div>
+    </section>
+
+    <div class="ticker"><span>OCEANUS-I</span><b>·</b><span>STM32WL</span><b>·</b><span>LORAWAN OTAA</span><b>·</b><span>GPS / UART</span><b>·</b><span>PLATFORMIO</span><b>·</b><span>OCEANUS-I</span></div>
+
+    <section class="section overview" id="overview">
+      <div class="section-heading"><div><p class="eyebrow">01 / PROJECT OVERVIEW</p><h2>A small demo with<br>useful building blocks.</h2></div><p class="section-lede">The firmware brings together network join, GPS collection, compact binary encoding, and a basic downlink handler in one PlatformIO project.</p></div>
+      <div class="feature-grid">
+        <article class="feature-card"><span class="card-index">01</span><div class="icon icon-pin">⌖</div><h3>Capture a position</h3><p>TinyGPSPlus parses NMEA data from a UART GPS module. The firmware listens for up to 10 seconds before each report.</p><div class="card-foot">PA10 RX <span>·</span> 9600 baud</div></article>
+        <article class="feature-card feature-accent"><span class="card-index">02</span><div class="icon icon-radio">⌁</div><h3>Send a compact uplink</h3><p>Latitude and longitude are scaled to microdegrees and packed as two signed 32-bit values.</p><div class="card-foot">2 × INT32 <span>·</span> 8 bytes</div></article>
+        <article class="feature-card"><span class="card-index">03</span><div class="icon icon-control">⌘</div><h3>Act on a downlink</h3><p>Single-byte commands switch either LED, both LEDs, or reboot the evaluation board.</p><div class="card-foot">5 COMMANDS <span>·</span> 1 BYTE</div></article>
+      </div>
+    </section>
+
+    <section class="section payload-section" id="payload">
+      <div class="section-heading"><div><p class="eyebrow">02 / UPLINK FORMAT</p><h2>Decode the 8-byte<br>location payload.</h2></div><p class="section-lede">The firmware sends big-endian signed integers. Divide each value by 1,000,000 to recover decimal degrees.</p></div>
+      <div class="payload-layout">
+        <div class="payload-card">
+          <div class="payload-head"><span>HEX PAYLOAD</span><span class="live-indicator">● INTERACTIVE</span></div>
+          <label class="sr-only" for="payload-input">Enter sixteen hex bytes</label>
+          <input id="payload-input" spellcheck="false" autocomplete="off" value="03 11 F0 97 FF FE 0C F2" aria-describedby="payload-help">
+          <p id="payload-help" class="input-help">Enter 8 bytes as hex, with or without spaces.</p>
+          <div class="decode-row"><span>LATITUDE</span><strong id="latitude">51.507351°</strong><small>NORTH</small></div>
+          <div class="decode-row"><span>LONGITUDE</span><strong id="longitude">−0.127758°</strong><small>WEST</small></div>
+          <p id="payload-error" class="error" role="status" aria-live="polite"></p>
+        </div>
+        <div class="byte-map">
+          <div class="byte-group"><span class="byte-label">BYTES 0–3 <b>LATITUDE</b></span><div class="bytes"><span>03</span><span>10</span><span>2D</span><span>37</span></div><p>Signed int32 ÷ 1,000,000</p></div>
+          <div class="byte-divider">+</div>
+          <div class="byte-group"><span class="byte-label">BYTES 4–7 <b>LONGITUDE</b></span><div class="bytes bytes-blue"><span>FF</span><span>F4</span><span>8D</span><span>22</span></div><p>Signed int32 ÷ 1,000,000</p></div>
+          <div class="port-note"><span class="port-chip">FPORT 2</span> Valid GPS fix <span class="port-chip port-muted">FPORT 1</span> Fallback coordinates</div>
+        </div>
+      </div>
+      <p class="payload-note">The example payload shown is illustrative. The firmware uses the configured fallback coordinates if it does not obtain a valid GPS fix.</p>
+    </section>
+
+    <section class="section downlink-section" id="commands">
+      <div class="section-heading"><div><p class="eyebrow">03 / DOWNLINK CONTROL</p><h2>Five commands.<br>One byte each.</h2></div><p class="section-lede">Send any of these hex values as the first byte of a network downlink. The board reports the received payload and radio metrics over serial.</p></div>
+      <div class="command-table" role="table" aria-label="Downlink command map">
+        <div class="command-row command-header" role="row"><span>PAYLOAD</span><span>OUTPUT</span><span>COMMAND</span><span></span></div>
+        <div class="command-row" role="row"><code>AA</code><span class="led-preview"><i class="on"></i><i></i></span><span>LED 1 on, LED 2 off</span><span class="row-arrow">↗</span></div>
+        <div class="command-row" role="row"><code>BB</code><span class="led-preview"><i></i><i class="on"></i></span><span>LED 2 on, LED 1 off</span><span class="row-arrow">↗</span></div>
+        <div class="command-row" role="row"><code>CC</code><span class="led-preview"><i class="on"></i><i class="on"></i></span><span>Both LEDs on</span><span class="row-arrow">↗</span></div>
+        <div class="command-row" role="row"><code>DD</code><span class="led-preview"><i></i><i></i></span><span>Both LEDs off</span><span class="row-arrow">↗</span></div>
+        <div class="command-row command-danger" role="row"><code>EE</code><span class="reset-icon">↻</span><span>Reboot the MCU</span><span class="row-arrow">↗</span></div>
+      </div>
+    </section>
+
+    <section class="section setup-section" id="setup">
+      <div class="setup-copy"><p class="eyebrow">04 / GET STARTED</p><h2>Build it.<br>Join your network.</h2><p>Open the project in VS Code with PlatformIO, add your own OTAA credentials locally, connect a debug probe, then build and upload to the Oceanus-I board.</p><a class="button button-dark" href="https://github.com/Cubyte1" target="_blank" rel="noreferrer">View GitHub profile <span>↗</span></a></div>
+      <div class="setup-steps">
+        <article><span>01</span><div><h3>Install the toolchain</h3><p>VS Code + PlatformIO IDE. Open the project folder containing <code>platformio.ini</code>.</p></div></article>
+        <article><span>02</span><div><h3>Add credentials locally</h3><p>Copy <code>src/secrets.h.example</code> to <code>src/secrets.h</code> and enter your network server credentials. This file is excluded from Git.</p></div></article>
+        <article><span>03</span><div><h3>Connect and upload</h3><p>Check the debug probe and upload protocol in <code>platformio.ini</code>, then build the <code>we_oceanus1</code> environment.</p></div></article>
+        <article><span>04</span><div><h3>Watch the serial output</h3><p>Open the monitor at 115200 baud to see join status, GPS data, uplinks, and downlink information.</p></div></article>
+      </div>
+    </section>
+
+    <section class="notice"><span class="notice-icon">!</span><div><b>Radio settings need a regional review.</b><p>The demo currently selects DR0, disables ADR, and requests 22 dBm. Check local regulations, module limits, antenna gain, network settings, and duty-cycle constraints before operating.</p></div></section>
+  </main>
+  <footer><a class="brand" href="#top"><span class="brand-mark">O</span><span>FIELD NOTES <b>/ RADIO</b></span></a><span>Oceanus-I LoRaWAN GPS Demo <i>·</i> PlatformIO</span><a href="https://github.com/Cubyte1" target="_blank" rel="noreferrer">Cubyte1 on GitHub ↗</a></footer>
+</body>
+</html>
