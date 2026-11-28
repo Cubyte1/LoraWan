@@ -1,4 +1,4 @@
-# Oceanus-I LoRaWAN GPS Demo
+# Oceanus-I LoRaWan GPS Demo
 
 A PlatformIO example for the Würth Elektronik Oceanus-I evaluation board. It joins a LoRaWAN network using OTAA, reads coordinates from a UART GPS receiver, sends an 8-byte location payload, and accepts simple LED control downlinks.
 
